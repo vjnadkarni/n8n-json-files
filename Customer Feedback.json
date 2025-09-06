@@ -1,0 +1,505 @@
+{
+  "name": "Customer Feedback",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Customer Feedback",
+        "formDescription": "We'd love to hear from you! What did we do well, and how can we improve your experience?",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "placeholder": "Enter your name...",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "placeholder": "Enter your email...",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Feedback",
+              "fieldType": "textarea",
+              "placeholder": "Tell us about your experience...",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -688,
+        -16
+      ],
+      "id": "af8edbfc-ccd6-42bd-ad37-d13f73e193dd",
+      "name": "On form submission",
+      "webhookId": "3aadc811-db2f-43a9-be23-7c48de283086"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.Feedback }}",
+        "options": {
+          "categories": "Positive, Negative"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.sentimentAnalysis",
+      "typeVersion": 1.1,
+      "position": [
+        -432,
+        -16
+      ],
+      "id": "e2332b1c-eb58-43e1-ac40-c595658ad3f4",
+      "name": "Sentiment Analysis"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-20250514",
+          "cachedResultName": "Claude 4 Sonnet"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        -432,
+        192
+      ],
+      "id": "c64b8fea-172d-4384-bf6f-e1b535b82e2a",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "mG51EFHbNWahaUsr",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1wibviARezaI7FcCIYcjvzJQ2tDQXIWOlkOAwdZe6tWU",
+          "mode": "list",
+          "cachedResultName": "Customer Feedback",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wibviARezaI7FcCIYcjvzJQ2tDQXIWOlkOAwdZe6tWU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Positive",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wibviARezaI7FcCIYcjvzJQ2tDQXIWOlkOAwdZe6tWU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $json.Email }}",
+            "Name": "={{ $json.Name }}",
+            "Feedback": "={{ $json.Feedback }}"
+          },
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Feedback",
+              "displayName": "Feedback",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI Suggestion",
+              "displayName": "AI Suggestion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        -48,
+        -144
+      ],
+      "id": "d2162649-c0a8-49bf-bc36-d1a5f56443ac",
+      "name": "Add Positive Review",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Lp18IwNCmQ94ZguN",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a customer support agent for a restaiurant called the Oak & Barrel.\nWrite a friendly and concise response to the following customer feedback. Where possible, please refer to specific positive things mentioned in the review.\nPlease vary your response for every new positive review so that it does not appear to be cookie-cutter and is more humanlike.\nThe response should be signed by \"Luna\", the owner of Oak & Barrel Restaurant. \nThis needs to be formatted as an HTML email. Do not include ```html\n\nCustomer Name: \n{{ $json.Name }}\n\nFeedback: \n{{ $json.Feedback }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        160,
+        -144
+      ],
+      "id": "3320894c-0984-44de-afa0-fec1ada00660",
+      "name": "Generate Positive Response"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        112,
+        352
+      ],
+      "id": "5cbb3d99-6d4b-4781-bf72-1dc715263d5b",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "hbH9DM4TcdsgrFO9",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Add Positive Review').item.json.Email }}",
+        "subject": "Thank you for your feedback",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        512,
+        -144
+      ],
+      "id": "f8845f96-c7be-473f-8d38-4dc308fb034a",
+      "name": "Send Positive Email",
+      "webhookId": "70efa700-18dd-4c99-8a08-ed9b658955d9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GE1LYSns1IfilqmR",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a customer support agent for a restaurant called the Oak & Barrel. A customer just left the below review.\nProvide a concise suggestion on what the owners of the restaurant can do to avoid negative reviews like this in the future.\n\nFeedback: \n{{ $json.Feedback }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -128,
+        80
+      ],
+      "id": "1c9ff0f3-6e7f-47dd-a054-48bb01c7af16",
+      "name": "Propose Improvements"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1wibviARezaI7FcCIYcjvzJQ2tDQXIWOlkOAwdZe6tWU",
+          "mode": "list",
+          "cachedResultName": "Customer Feedback",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wibviARezaI7FcCIYcjvzJQ2tDQXIWOlkOAwdZe6tWU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1884271273,
+          "mode": "list",
+          "cachedResultName": "Negative",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wibviARezaI7FcCIYcjvzJQ2tDQXIWOlkOAwdZe6tWU/edit#gid=1884271273"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $('On form submission').item.json.Email }}",
+            "Feedback": "={{ $('On form submission').item.json.Feedback }}",
+            "AI Suggestion": "={{ $json.text }}",
+            "Name": "={{ $('On form submission').item.json.Name }}"
+          },
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Feedback",
+              "displayName": "Feedback",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI Suggestion",
+              "displayName": "AI Suggestion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        160,
+        80
+      ],
+      "id": "8e1baaeb-6b3a-41fb-b230-62f8568eff3e",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Lp18IwNCmQ94ZguN",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a customer support agent for a restaiurant called the Oak & Barrel.\nWrite a friendly and concise response to the following customer feedback. The email should thank the user for pointing out the issues with the restaurant and reassure them that this has been escalated to management. Include a 15% coupon code in the email where they will receive the discount if the use the code LEON next time they visit the restaurant.\n\nPlease vary each response so it does not appear to be cookie-cutter.\n\nThis needs to be formatted at an HTML email, and signed by Luna, owner of Oak & Barrel Restaurant.\n\nRespond with HTML only. Do not include ```html\n\n\nCustomer Name: \n{{ $('On form submission').item.json.Name }}\n\nFeedback: \n{{ $('On form submission').item.json.Feedback }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        336,
+        80
+      ],
+      "id": "7d1c53a5-e8c4-4042-9871-28d717d2d5a2",
+      "name": "Generate Negative Response1"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('On form submission').item.json.Email }}",
+        "subject": "Thank you for your feedback",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        688,
+        80
+      ],
+      "id": "c43ff729-0934-4517-9321-6dbe07d97781",
+      "name": "Send response to negative review",
+      "webhookId": "71ee0150-819f-4770-9b17-5cb30e16066d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GE1LYSns1IfilqmR",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Sentiment Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sentiment Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sentiment Analysis": {
+      "main": [
+        [
+          {
+            "node": "Add Positive Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Propose Improvements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Positive Review": {
+      "main": [
+        [
+          {
+            "node": "Generate Positive Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Positive Response",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Propose Improvements",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Generate Negative Response1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Positive Response": {
+      "main": [
+        [
+          {
+            "node": "Send Positive Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Propose Improvements": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Generate Negative Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Negative Response1": {
+      "main": [
+        [
+          {
+            "node": "Send response to negative review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "88df1599-2506-4597-abc9-e87a00955c6e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "94747082daca9746a73dd94f1d165c8cd574c30c72cf8bce262fa88d08f29660"
+  },
+  "id": "MQbHRBkymNYMc1dL",
+  "tags": []
+}

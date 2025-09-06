@@ -1,0 +1,251 @@
+{
+  "name": "voice-chatbot-step-by-step",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "voice-test-step",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -816,
+        0
+      ],
+      "id": "ec3c06d5-a2a4-4ceb-9cf0-604d89a1c625",
+      "name": "Webhook",
+      "webhookId": "f1ca4fc5-60d7-43ca-88e3-ac012295da1c"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process Input - Step 2\nconst input = $input.item;\n\n// Log what we received\nconsole.log('Received binary fields:', Object.keys(input.binary || {}));\n\n// Check for audio binary data\nconst binaryKeys = Object.keys(input.binary || {});\nif (binaryKeys.includes('audio')) {\n  return {\n    json: {\n      hasAudio: true,\n      audioField: 'audio',\n      fileName: input.binary.audio.fileName,\n      fileSize: input.binary.audio.fileSize,\n      mimeType: input.binary.audio.mimeType,\n      sessionId: 'voice-' + Date.now(),\n      needsTranscription: true\n    },\n    binary: {\n      data: input.binary.audio  // Pass audio as 'data' for Whisper\n    }\n  };\n}\n\nthrow new Error('No audio data found');"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -608,
+        0
+      ],
+      "id": "c517b08b-465e-48c4-9e46-38fbb8c8d101",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/audio/transcriptions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "whisper-1"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -384,
+        0
+      ],
+      "id": "b6ae6c99-6fd3-4643-a2eb-0b02a64d6523",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "a9yyI5iIdCWPxLyo",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format exactly like Chat Trigger does\nconst transcribedText = $input.item.json.text;\n\nreturn {\n  json: {\n    chatInput: transcribedText,\n    sessionId: 'voice-' + Date.now()\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        0
+      ],
+      "id": "aa436c09-a1ee-42c9-a3ee-5820c6035477",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        272
+      ],
+      "id": "a63d2a07-7cb3-4925-9131-5dd3af9125ec",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "aHS2Nn4pnlIUYymc",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        224,
+        272
+      ],
+      "id": "a60e47b3-76de-40bd-8a29-7c3d0cffd137",
+      "name": "SerpAPI",
+      "credentials": {
+        "serpApi": {
+          "id": "L42TEaZRiS2eupVf",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        272
+      ],
+      "id": "182914a9-417a-4663-b2fb-8dc977f21577",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "hasOutputParser": true,
+        "options": {
+          "maxIterations": 10,
+          "returnIntermediateSteps": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        32,
+        0
+      ],
+      "id": "e2dbd252-6a64-4ae0-8f3b-0067879ec37e",
+      "name": "AI Agent1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpAPI": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ed46ee1b-9367-4e89-a8ef-6b38c34a2ae3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "69ae46066cd82f1b7a7c61f557606d84cc9ae0210f516c422189d56c91738fc8"
+  },
+  "id": "VLJQgkD97Sq9pHn1",
+  "tags": []
+}

@@ -1,0 +1,176 @@
+{
+  "name": "simple-voice-workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bdcc3089-a999-4652-8857-1dd61d7106e6",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "0e1acff3-3ff7-4994-a9a0-31eeecf9dee5",
+      "name": "Voice Input Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        416,
+        -592
+      ],
+      "webhookId": "bdcc3089-a999-4652-8857-1dd61d7106e6"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Extract message from webhook\nconst input = $input.item;\n\nlet message = '';\nif (input.body?.message) {\n  message = input.body.message;\n} else if (input.message) {\n  message = input.message;\n}\n\nif (!message) {\n  throw new Error('No message found');\n}\n\nreturn {\n  json: {\n    chatInput: message,\n    sessionId: 'voice-' + Date.now(),\n    source: 'voice-input'\n  }\n};"
+      },
+      "id": "9c1f2e69-1483-4b7b-9e5d-9c5f9603526a",
+      "name": "Process Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        -592
+      ]
+    },
+    {
+      "parameters": {
+        "hasOutputParser": true,
+        "options": {
+          "maxIterations": 10,
+          "returnIntermediateSteps": false
+        }
+      },
+      "id": "34b2caaf-6639-4d77-bf70-9a51436cb4a0",
+      "name": "AI Assistant",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        816,
+        -592
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Format response for webhook\nconst input = $input.item;\n\nlet response = input.json?.output || input.json?.text || input.json?.response || 'No response';\n\nreturn {\n  json: {\n    response: response,\n    output: response,\n    message: response\n  }\n};"
+      },
+      "id": "f7ad6c06-bd73-4d24-971e-e0f89db3f421",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        -592
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "13fd9d93-33a5-4780-b67f-af84fcff5ae9",
+      "name": "OpenAI Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        784,
+        -304
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "aHS2Nn4pnlIUYymc",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "c63c0bda-ca6f-4075-91f4-29ec621d36e6",
+      "name": "Web Search",
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        912,
+        -304
+      ],
+      "credentials": {
+        "serpApi": {
+          "id": "L42TEaZRiS2eupVf",
+          "name": "SerpAPI account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Voice Input Webhook": {
+      "main": [
+        [
+          {
+            "node": "Process Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Input": {
+      "main": [
+        [
+          {
+            "node": "AI Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Assistant": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Assistant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Web Search": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "bd26188a-4c2d-4920-aa9b-f58968dd97b5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "69ae46066cd82f1b7a7c61f557606d84cc9ae0210f516c422189d56c91738fc8"
+  },
+  "id": "eKe9WQQWd2hskzGt",
+  "tags": []
+}

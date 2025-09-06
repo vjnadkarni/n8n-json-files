@@ -1,0 +1,208 @@
+{
+  "name": "Motivational Quotes",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        0
+      ],
+      "id": "31914f0c-a5ff-4818-ab39-37b7259ac323",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Generate a motivational quote. Respond with the quote only and nothing else.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        160,
+        0
+      ],
+      "id": "82c22bc2-2bbb-40bf-a916-984dca2e746a",
+      "name": "Motivational Quote Generator"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        208
+      ],
+      "id": "b2129f15-6b7f-4efc-8166-d013688951c2",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "hbH9DM4TcdsgrFO9",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json['Email address'] }}",
+        "subject": "Motivational Quote from n8n application",
+        "message": "={{ $('Motivational Quote Generator').item.json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        784,
+        0
+      ],
+      "id": "01459e0b-cbb0-4628-94be-0c8d029a66b7",
+      "name": "Email quote",
+      "webhookId": "fab44766-a92d-4528-a3e1-d8885d44669a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GE1LYSns1IfilqmR",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -112,
+        -192
+      ],
+      "id": "e0cc3e22-8296-4ed0-80de-cbe4402f9513",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "19I5D-amNlXbJeLJeNC80f_q7xrd7p2O8lZvjBOU-0OE",
+          "mode": "list",
+          "cachedResultName": "Motivational Quote Recipients",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19I5D-amNlXbJeLJeNC80f_q7xrd7p2O8lZvjBOU-0OE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19I5D-amNlXbJeLJeNC80f_q7xrd7p2O8lZvjBOU-0OE/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        528,
+        0
+      ],
+      "id": "73ce926f-3d9a-4660-ae26-a774e9ba876e",
+      "name": "Get Recipients",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Lp18IwNCmQ94ZguN",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Motivational Quote Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Motivational Quote Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Motivational Quote Generator": {
+      "main": [
+        [
+          {
+            "node": "Get Recipients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Motivational Quote Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email quote": {
+      "main": [
+        []
+      ]
+    },
+    "Get Recipients": {
+      "main": [
+        [
+          {
+            "node": "Email quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Los_Angeles",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "dc73faef-b21d-4dd3-bdd2-fb558347f831",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "94747082daca9746a73dd94f1d165c8cd574c30c72cf8bce262fa88d08f29660"
+  },
+  "id": "TNwHicFbClqopaBy",
+  "tags": []
+}

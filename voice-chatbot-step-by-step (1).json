@@ -1,0 +1,17 @@
+{
+  "name": "voice-chatbot-step-by-step",
+  "nodes": [],
+  "pinData": {},
+  "connections": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "300d3c9d-31ea-4678-82b0-f01c368358d1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "69ae46066cd82f1b7a7c61f557606d84cc9ae0210f516c422189d56c91738fc8"
+  },
+  "id": "VLJQgkD97Sq9pHn1",
+  "tags": []
+}

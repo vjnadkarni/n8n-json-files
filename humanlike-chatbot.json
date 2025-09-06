@@ -1,0 +1,249 @@
+{
+  "name": "humanlike-chatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "allowFileUploads": false
+        }
+      },
+      "id": "3c305a8d-19bd-4a61-a07a-cc2003121879",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        592
+      ],
+      "webhookId": "417521f8-1d0c-4295-8f1a-7f300e176295"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "athena-voice",
+        "responseMode": "lastNode",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "POST, OPTIONS"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "Content-Type"
+              }
+            ]
+          }
+        }
+      },
+      "id": "58d7965e-aeb7-4133-abc1-acaa8ef04bd3",
+      "name": "Voice Webhook (Production)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -48,
+        800
+      ],
+      "webhookId": "athena-voice-production"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Process Voice Input - Handles Deepgram transcription\nconst input = $input.item;\n\n// Extract message from webhook body\nconst message = input.body?.message || input.json?.message || '';\nconst sessionId = input.body?.sessionId || input.json?.sessionId || 'voice-' + Date.now();\nconst source = input.body?.source || 'voice-deepgram';\n\nif (!message) {\n  return {\n    json: {\n      error: 'No message provided',\n      hint: 'Send POST with {\"message\": \"your text\"}'\n    }\n  };\n}\n\nconsole.log(`Processing voice input: ${message}`);\n\n// Format for AI Assistant node\nreturn {\n  json: {\n    chatInput: message,\n    sessionId: sessionId,\n    source: source,\n    timestamp: new Date().toISOString(),\n    metadata: {\n      transcriptionMethod: 'deepgram',\n      processedBy: 'Voice Input Handler'\n    }\n  }\n};"
+      },
+      "id": "030f0118-d3e3-4612-8703-abc994b8db00",
+      "name": "Voice Input Handler",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "hasOutputParser": true,
+        "options": {
+          "maxIterations": 10,
+          "returnIntermediateSteps": false
+        }
+      },
+      "id": "d99598be-9ec3-4060-a5be-c9005c39b435",
+      "name": "AI Assistant",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        464,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Format Response for Voice Output\nconst input = $input.item;\n\n// Extract the AI response from various possible formats\nlet response = '';\nlet sessionId = input.json?.sessionId || 'response-' + Date.now();\n\n// Check different possible response locations\nif (input.json?.output) {\n  response = input.json.output;\n} else if (input.json?.text) {\n  response = input.json.text;\n} else if (input.json?.response) {\n  response = input.json.response;\n} else if (input.json?.message) {\n  response = input.json.message;\n} else if (typeof input.json === 'string') {\n  response = input.json;\n} else {\n  // Try to find any string value in the response\n  const values = Object.values(input.json || {});\n  const stringValue = values.find(v => typeof v === 'string' && v.length > 10);\n  response = stringValue || 'I processed your request but couldn\\'t generate a response.';\n}\n\nconsole.log('AI Response:', response);\n\n// Return formatted response for webhook and voice output\nreturn {\n  json: {\n    response: response,\n    output: response,\n    message: response,\n    sessionId: sessionId,\n    source: 'ai-assistant',\n    timestamp: new Date().toISOString(),\n    voiceSettings: {\n      shouldSpeak: true,\n      voice: 'athena',\n      speed: 1.0\n    }\n  }\n};"
+      },
+      "id": "65c77a35-5943-4f8b-8048-7fd0844d81d5",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "frequencyPenalty": 0.1,
+          "maxTokens": 4096,
+          "presencePenalty": 0.1,
+          "temperature": 0.3,
+          "topP": 0.9
+        }
+      },
+      "id": "1ec06e68-e32f-49e4-98a0-a0a106cdaf42",
+      "name": "GPT-4o-mini Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        368,
+        976
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "aHS2Nn4pnlIUYymc",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId || $json.chatId || 'default-session' }}"
+      },
+      "id": "6f79b6ab-d422-4e42-8251-1a78f7f44908",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        512,
+        976
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "62debb0e-d78c-4899-83b8-b2e4db1f4d83",
+      "name": "Web Search Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        672,
+        976
+      ],
+      "credentials": {
+        "serpApi": {
+          "id": "L42TEaZRiS2eupVf",
+          "name": "SerpAPI account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice Webhook (Production)": {
+      "main": [
+        [
+          {
+            "node": "Voice Input Handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice Input Handler": {
+      "main": [
+        [
+          {
+            "node": "AI Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Assistant": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4o-mini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Assistant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Assistant",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Web Search Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9569b0be-ef94-4d84-aae3-43dc5c7ea43a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "69ae46066cd82f1b7a7c61f557606d84cc9ae0210f516c422189d56c91738fc8"
+  },
+  "id": "vZ7aYTKV3WzA8XIJ",
+  "tags": []
+}
